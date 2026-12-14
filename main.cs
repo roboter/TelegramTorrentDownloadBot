@@ -57,6 +57,14 @@ class Program
             AllowedUpdates = Array.Empty<UpdateType>()
         };
 
+        await bot.SetMyCommands(
+            new[]
+            {
+                new BotCommand { Command = "version", Description = "Show bot version" },
+                new BotCommand { Command = "app", Description = "Open Mini App widget" }
+            },
+            cancellationToken: cts.Token);
+
         bot.StartReceiving(
             updateHandler: (client, update, token) =>
                 HandleUpdate(client, update, token, allowedUsers, incomingFolder),
