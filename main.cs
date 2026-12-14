@@ -153,7 +153,7 @@ class Program
 
             var chatId = update.Message.Chat.Id;
             var document = update.Message.Document;
-            var text = update.Message.Text;
+            var text = update.Message.WebAppData?.Data ?? update.Message.Text;
 
             Console.WriteLine(
                 $"Message payload: hasText={!string.IsNullOrWhiteSpace(text)}, hasDocument={document != null}");
@@ -229,16 +229,20 @@ class Program
             {
                 var version = typeof(Program).Assembly.GetName().Version;
                 var versionText = version != null ? $"{version.Major}.{version.Minor}" : "0.1";
-                var keyboard = new Telegram.Bot.Types.ReplyMarkups.InlineKeyboardMarkup(
-                    Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton.WithWebApp(
-                        "Open Widget",
+                var keyboard = new Telegram.Bot.Types.ReplyMarkups.ReplyKeyboardMarkup(
+                    Telegram.Bot.Types.ReplyMarkups.KeyboardButton.WithWebApp(
+                        "Open Input Dialog",
                         new Telegram.Bot.Types.WebAppInfo
                         {
                             Url = $"https://roboter.github.io/TelegramTorrentDownloadBot/?version={versionText}"
-                        }));
+                        }))
+                {
+                    ResizeKeyboard = true,
+                    OneTimeKeyboard = true
+                };
                 await bot.SendMessage(
                     chatId,
-                    "Open the Mini App widget:",
+                    "Tap the button below to open the input dialog:",
                     replyMarkup: keyboard,
                     cancellationToken: cancellationToken);
                 return;

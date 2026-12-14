@@ -58,8 +58,9 @@
   <div class="card">
     <h1>TelegramTorrentDownloadBot</h1>
     <div class="badge" id="version">v0.1</div>
-    <p id="greeting">Ready to receive .torrent files, magnet links, and URLs.</p>
-    <button onclick="Telegram.WebApp.close()">Close</button>
+    <p id="greeting">Paste a magnet link, .torrent URL, or page URL:</p>
+    <input id="urlInput" type="text" placeholder="magnet:?xt=... or https://..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:var(--tg-theme-bg-color,#111827);color:var(--tg-theme-text-color,#f9fafb);font-size:14px;margin-bottom:10px;" />
+    <button onclick="sendUrl()">Send to Bot</button>
   </div>
 
   <script>
@@ -73,10 +74,10 @@
       document.getElementById("version").textContent = "v" + version;
     }
 
-    const user = tg.initDataUnsafe?.user;
-    if (user?.first_name) {
-      document.getElementById("greeting").textContent =
-        `Hi ${user.first_name}! Send a .torrent file, magnet link, or URL in chat.`;
+    function sendUrl() {
+      const val = document.getElementById("urlInput").value.trim();
+      if (!val) return;
+      tg.sendData(val);
     }
   </script>
 </body>
