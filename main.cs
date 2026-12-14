@@ -38,6 +38,12 @@ class Program
                 .Select(id => long.Parse(id))
         );
 
+        if (args.Length > 0 && (args[0] == "--notify" || args[0] == "-n"))
+        {
+            await SendCompletionNotification(bot, allowedUsers, args.Skip(1).ToArray());
+            return;
+        }
+
         var incomingFolderPath = Environment.GetEnvironmentVariable("INCOMING_FOLDER");
         var incomingFolder = !string.IsNullOrWhiteSpace(incomingFolderPath)
             ? ExpandPath(incomingFolderPath)
@@ -68,6 +74,8 @@ class Program
     static void LoadDotEnv()
     {
         var envFilePath = Path.Combine(Directory.GetCurrentDirectory(), ".env");
+        if (!File.Exists(envFilePath))
+            envFilePath = Path.Combine(AppContext.BaseDirectory, ".env");
         if (!File.Exists(envFilePath))
             return;
 
@@ -618,5 +626,58 @@ class Program
             if (!File.Exists(candidate))
                 return candidate;
         }
+    }
+
+    static async Task SendCompletionNotification(
+        ITelegramBotClient bot,
+        HashSet<long> allowedUsers,
+        string[] notifyArgs)
+    {
+        if (allowedUsers.Count == 0)
+        {
+            Console.WriteLine("No ALLOWED_USERS configured to notify.");
+            return;
+        }
+
+        var name = notifyArgs.Length > 0 && !string.IsNullOrWhiteSpace(notifyArgs[0])
+            ? notifyArgs[0]
+            : "Unknown torrent";
+
+        var lines = new List<string> { $"✅ Download complete: {name}" };
+
+        if (notifyArgs.Length > 1 && long.TryParse(notifyArgs[1], out var sizeBytes) && sizeBytes >= 0)
+            lines.Add($"Size: {FormatBytes(sizeBytes)}");
+
+        if (notifyArgs.Length > 2 && !string.IsNullOrWhiteSpace(notifyArgs[2]))
+            lines.Add($"Path: {notifyArgs[2]}");
+
+        var message = string.Join("\n", lines);
+
+        foreach (var userId in allowedUsers)
+        {
+            try
+            {
+                await bot.SendMessage(userId, message);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to notify user {userId}: {ex.Message}");
+            }
+        }
+    }
+
+    static string FormatBytes(long bytes)
+    {
+        string[] units = { "B", "KB", "MB", "GB", "TB" };
+        double value = bytes;
+        var unitIndex = 0;
+
+        while (value >= 1024 && unitIndex < units.Length - 1)
+        {
+            value /= 1024;
+            unitIndex++;
+        }
+
+        return unitIndex == 0 ? $"{bytes} B" : $"{value:0.##} {units[unitIndex]}";
     }
 }

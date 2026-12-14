@@ -67,3 +67,19 @@ Run the published app with (make sure `.env` file is in the same directory as th
 ```bash
 ./publish/main
 ```
+
+## qBittorrent completion notifications
+
+You can configure qBittorrent to notify all `ALLOWED_USERS` on Telegram when a torrent finishes downloading.
+
+In qBittorrent **Settings → Downloads → Run external program on torrent finished**, set:
+
+```bash
+/path/to/TelegramTorrentDownloadBot --notify "%N" "%Z" "%D"
+```
+
+- `%N` - Torrent name
+- `%Z` - Torrent size in bytes (optional)
+- `%D` - Save path (optional)
+
+When invoked with `--notify` (or `-n`), the bot reads `.env` from the current working directory or the executable's directory, sends the notification to `ALLOWED_USERS`, and exits.
