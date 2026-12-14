@@ -61,6 +61,7 @@
     <p id="greeting">Paste a magnet link, .torrent URL, or page URL:</p>
     <input id="urlInput" type="text" placeholder="magnet:?xt=... or https://..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:var(--tg-theme-bg-color,#111827);color:var(--tg-theme-text-color,#f9fafb);font-size:14px;margin-bottom:10px;" />
     <button onclick="sendUrl()">Send to Bot</button>
+    <p id="status" style="margin-top:10px;font-size:12px;"></p>
   </div>
 
   <script>
@@ -75,9 +76,18 @@
     }
 
     function sendUrl() {
+      const status = document.getElementById("status");
       const val = document.getElementById("urlInput").value.trim();
-      if (!val) return;
-      tg.sendData(val);
+      if (!val) {
+        status.textContent = "Please enter a magnet link or URL.";
+        return;
+      }
+      try {
+        tg.sendData(val);
+        status.textContent = "Sent! If this window stays open, your Telegram client doesn't support sendData from this button (" + tg.platform + ").";
+      } catch (e) {
+        status.textContent = "Error: " + e.message;
+      }
     }
   </script>
 </body>
