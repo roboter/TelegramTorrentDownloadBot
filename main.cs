@@ -205,6 +205,17 @@ class Program
                 return;
             }
 
+            if (text.Trim().Equals("/version", StringComparison.OrdinalIgnoreCase))
+            {
+                var version = typeof(Program).Assembly.GetName().Version;
+                var versionText = version != null ? $"{version.Major}.{version.Minor}" : "0.1";
+                await bot.SendMessage(
+                    chatId,
+                    $"Version: {versionText}",
+                    cancellationToken: cancellationToken);
+                return;
+            }
+
             // MAGNET LINK
             if (text.StartsWith("magnet:?"))
             {
