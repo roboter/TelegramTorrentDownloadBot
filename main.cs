@@ -217,6 +217,25 @@ class Program
                 return;
             }
 
+            if (text.Trim().Equals("/app", StringComparison.OrdinalIgnoreCase))
+            {
+                var version = typeof(Program).Assembly.GetName().Version;
+                var versionText = version != null ? $"{version.Major}.{version.Minor}" : "0.1";
+                var keyboard = new Telegram.Bot.Types.ReplyMarkups.InlineKeyboardMarkup(
+                    Telegram.Bot.Types.ReplyMarkups.InlineKeyboardButton.WithWebApp(
+                        "Open Widget",
+                        new Telegram.Bot.Types.WebAppInfo
+                        {
+                            Url = $"https://roboter.github.io/TelegramTorrentDownloadBot/?version={versionText}"
+                        }));
+                await bot.SendMessage(
+                    chatId,
+                    "Open the Mini App widget:",
+                    replyMarkup: keyboard,
+                    cancellationToken: cancellationToken);
+                return;
+            }
+
             // MAGNET LINK
             if (text.StartsWith("magnet:?"))
             {
