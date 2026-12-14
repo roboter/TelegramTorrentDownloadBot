@@ -211,7 +211,8 @@ class Program
                 var versionText = version != null ? $"{version.Major}.{version.Minor}" : "0.1";
                 await bot.SendMessage(
                     chatId,
-                    $"Version: {versionText}",
+                    $"<b>TelegramTorrentDownloadBot</b>\nVersion: <code>{versionText}</code>",
+                    parseMode: Telegram.Bot.Types.Enums.ParseMode.Html,
                     cancellationToken: cancellationToken);
                 return;
             }
