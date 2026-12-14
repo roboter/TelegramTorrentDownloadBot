@@ -631,13 +631,60 @@ class Program
 
     static string GetSafeFileName(string? fileName, string fallback)
     {
-        fileName = string.IsNullOrWhiteSpace(fileName) ? fallback : fileName;
-        fileName = fileName.Replace('/', '_').Replace('\\', '_');
+        if (string.IsNullOrWhiteSpace(fileName))
+            return fallback;
 
-        foreach (var invalidChar in Path.GetInvalidFileNameChars())
-            fileName = fileName.Replace(invalidChar, '_');
+        var normalized = fileName.Normalize(System.Text.NormalizationForm.FormKC);
+        var invalidChars = new HashSet<char>(Path.GetInvalidFileNameChars());
+        foreach (var c in new[] { '<', '>', ':', '"', '/', '\\', '|', '?', '*' })
+            invalidChars.Add(c);
 
-        return string.IsNullOrWhiteSpace(fileName) ? fallback : fileName;
+        var sb = new System.Text.StringBuilder(normalized.Length);
+        foreach (var ch in normalized)
+        {
+            // Strip bidi overrides, zero-width chars, and control characters
+            if (char.IsControl(ch) ||
+                (ch >= '\u200B' && ch <= '\u200F') ||
+                (ch >= '\u202A' && ch <= '\u202E') ||
+                (ch >= '\u2066' && ch <= '\u2069') ||
+                ch == '\uFEFF')
+            {
+                continue;
+            }
+
+            sb.Append(invalidChars.Contains(ch) ? '_' : ch);
+        }
+
+        var sanitized = sb.ToString();
+        while (sanitized.Contains(".."))
+            sanitized = sanitized.Replace("..", "_");
+
+        sanitized = sanitized.Trim('.', ' ', '\t');
+
+        if (string.IsNullOrWhiteSpace(sanitized))
+            return fallback;
+
+        // Avoid Windows reserved device names (e.g. if shared via SMB)
+        var nameWithoutExt = Path.GetFileNameWithoutExtension(sanitized).ToUpperInvariant();
+        if (nameWithoutExt is "CON" or "PRN" or "AUX" or "NUL" ||
+            (nameWithoutExt.Length == 4 &&
+             (nameWithoutExt.StartsWith("COM") || nameWithoutExt.StartsWith("LPT")) &&
+             nameWithoutExt[3] >= '1' && nameWithoutExt[3] <= '9'))
+        {
+            sanitized = "_" + sanitized;
+        }
+
+        // Cap UTF-8 byte length so ext4 255-byte limit is never exceeded after adding extension/suffix
+        const int maxUtf8Bytes = 180;
+        if (System.Text.Encoding.UTF8.GetByteCount(sanitized) > maxUtf8Bytes)
+        {
+            var cut = sanitized.Length;
+            while (cut > 0 && System.Text.Encoding.UTF8.GetByteCount(sanitized, 0, cut) > maxUtf8Bytes)
+                cut--;
+            sanitized = sanitized[..cut].TrimEnd('.', ' ', '_');
+        }
+
+        return string.IsNullOrWhiteSpace(sanitized) ? fallback : sanitized;
     }
 
     static string GetSafeTorrentFileName(string originalFileName)
