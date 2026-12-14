@@ -632,7 +632,7 @@ class Program
     static string GetSafeFileName(string? fileName, string fallback)
     {
         fileName = string.IsNullOrWhiteSpace(fileName) ? fallback : fileName;
-        fileName = Path.GetFileName(fileName);
+        fileName = fileName.Replace('/', '_').Replace('\\', '_');
 
         foreach (var invalidChar in Path.GetInvalidFileNameChars())
             fileName = fileName.Replace(invalidChar, '_');
