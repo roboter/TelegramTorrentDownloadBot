@@ -251,17 +251,13 @@ class Program
             // MAGNET LINK
             if (text.StartsWith("magnet:?"))
             {
-                Console.WriteLine("Parsing as direct magnet link.");
+                Console.WriteLine("Sending direct magnet link to qBittorrent.");
 
-                var fileName = $"{Guid.NewGuid()}.magnet";
-                var path = Path.Combine(incomingFolder, fileName);
-
-                await File.WriteAllTextAsync(path, text, cancellationToken);
-                Console.WriteLine($"Saved magnet to: {path}");
+                await SendMagnetToQbittorrentAsync(text, cancellationToken);
 
                 await bot.SendMessage(
                     chatId,
-                    "✅ Magnet saved",
+                    "✅ Magnet sent to qBittorrent",
                     cancellationToken: cancellationToken);
 
                 return;
@@ -372,11 +368,7 @@ class Program
         {
             Console.WriteLine($"Found magnet: {Shorten(magnet)}");
 
-            var fileName = GetSafeFileName(pageTitle, "magnet") + ".magnet";
-            var path = GetUniquePath(Path.Combine(incomingFolder, fileName));
-
-            await File.WriteAllTextAsync(path, magnet, cancellationToken);
-            Console.WriteLine($"Saved magnet to: {path}");
+            await SendMagnetToQbittorrentAsync(magnet, cancellationToken);
             return true;
         }
 
@@ -627,6 +619,36 @@ class Program
             title = title.Split("::")[0].Trim();
 
         return title;
+    }
+
+    static async Task SendMagnetToQbittorrentAsync(string magnetUrl, CancellationToken cancellationToken)
+    {
+        var psi = new System.Diagnostics.ProcessStartInfo("/usr/bin/qbittorrent")
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        psi.ArgumentList.Add(magnetUrl);
+        psi.Environment["DISPLAY"] = Environment.GetEnvironmentVariable("DISPLAY") ?? ":0";
+        psi.Environment["XAUTHORITY"] = Environment.GetEnvironmentVariable("XAUTHORITY")
+            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".Xauthority");
+
+        using var process = System.Diagnostics.Process.Start(psi)
+            ?? throw new InvalidOperationException("Failed to start /usr/bin/qbittorrent.");
+
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(TimeSpan.FromSeconds(10));
+        try
+        {
+            await process.WaitForExitAsync(timeoutCts.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // qBittorrent may stay open if it wasn't already running
+        }
+
+        Console.WriteLine("Magnet sent to qBittorrent.");
     }
 
     static string GetSafeFileName(string? fileName, string fallback)
