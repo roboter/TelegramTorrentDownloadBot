@@ -81,6 +81,7 @@ class Program
         );
 
         _ = MonitorInternetAsync(bot, cts.Token);
+        _ = SendWelcomeOnBootAsync(bot, allowedUsers, cts.Token);
 
         Console.WriteLine("Bot is running...");
         Console.ReadLine();
@@ -688,6 +689,31 @@ class Program
                     _isDownForOneMinute = true;
                     Console.WriteLine($"[Monitor] Internet/Telegram unreachable for >= 1 minute: {ex.Message}");
                 }
+            }
+        }
+    }
+
+    static async Task SendWelcomeOnBootAsync(ITelegramBotClient bot, HashSet<long> allowedUsers, CancellationToken cancellationToken)
+    {
+        var version = typeof(Program).Assembly.GetName().Version;
+        var versionText = version != null ? $"{version.Major}.{version.Minor}" : "0.12";
+        var ips = GetDeviceIps();
+        var ipText = ips.Count > 0 ? string.Join("\n", ips.Select(ip => $"<code>{ip}</code>")) : "No IPv4";
+        var msg = $"<b>TelegramTorrentDownloadBot</b> v<code>{versionText}</code> started on <b>{Environment.MachineName}</b>\n{ipText}";
+
+        foreach (var userId in allowedUsers)
+        {
+            try
+            {
+                await bot.SendMessage(
+                    userId,
+                    msg,
+                    parseMode: Telegram.Bot.Types.Enums.ParseMode.Html,
+                    cancellationToken: cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Boot] Failed to send welcome message to {userId}: {ex.Message}");
             }
         }
     }
