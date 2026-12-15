@@ -251,13 +251,13 @@ class Program
             // MAGNET LINK
             if (text.StartsWith("magnet:?"))
             {
-                Console.WriteLine("Sending direct magnet link to qBittorrent.");
+                Console.WriteLine("Sending direct magnet link to BiglyBT.");
 
-                await SendMagnetToQbittorrentAsync(text, cancellationToken);
+                await SendMagnetToBiglyBtAsync(text, cancellationToken);
 
                 await bot.SendMessage(
                     chatId,
-                    "✅ Magnet sent to qBittorrent",
+                    "✅ Magnet sent to BiglyBT",
                     cancellationToken: cancellationToken);
 
                 return;
@@ -368,7 +368,7 @@ class Program
         {
             Console.WriteLine($"Found magnet: {Shorten(magnet)}");
 
-            await SendMagnetToQbittorrentAsync(magnet, cancellationToken);
+            await SendMagnetToBiglyBtAsync(magnet, cancellationToken);
             return true;
         }
 
@@ -621,9 +621,9 @@ class Program
         return title;
     }
 
-    static async Task SendMagnetToQbittorrentAsync(string magnetUrl, CancellationToken cancellationToken)
+    static async Task SendMagnetToBiglyBtAsync(string magnetUrl, CancellationToken cancellationToken)
     {
-        var psi = new System.Diagnostics.ProcessStartInfo("/usr/bin/qbittorrent")
+        var psi = new System.Diagnostics.ProcessStartInfo("/usr/bin/biglybt")
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
@@ -635,7 +635,7 @@ class Program
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".Xauthority");
 
         using var process = System.Diagnostics.Process.Start(psi)
-            ?? throw new InvalidOperationException("Failed to start /usr/bin/qbittorrent.");
+            ?? throw new InvalidOperationException("Failed to start /usr/bin/biglybt.");
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(TimeSpan.FromSeconds(10));
@@ -645,10 +645,10 @@ class Program
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            // qBittorrent may stay open if it wasn't already running
+            // BiglyBT may stay open if it wasn't already running
         }
 
-        Console.WriteLine("Magnet sent to qBittorrent.");
+        Console.WriteLine("Magnet sent to BiglyBT.");
     }
 
     static string GetSafeFileName(string? fileName, string fallback)
