@@ -15,6 +15,11 @@ using Telegram.Bot.Types.Enums;
 
 class Program
 {
+    static DateTimeOffset _lastOnlineUtc = DateTimeOffset.UtcNow;
+    static DateTimeOffset? _lastUpdateReceivedUtc;
+    static DateTimeOffset? _downSinceUtc;
+    static volatile bool _isDownForOneMinute;
+
     static async Task Main(string[] args)
     {
         LoadDotEnv();
@@ -73,6 +78,8 @@ class Program
             cancellationToken: cts.Token
         );
 
+        _ = MonitorInternetAsync(bot, cts.Token);
+
         Console.WriteLine("Bot is running...");
         Console.ReadLine();
 
@@ -117,6 +124,11 @@ class Program
     {
         try
         {
+            _lastUpdateReceivedUtc = DateTimeOffset.UtcNow;
+            _lastOnlineUtc = DateTimeOffset.UtcNow;
+            _downSinceUtc = null;
+            _isDownForOneMinute = false;
+
             Console.WriteLine($"Received update: id={update.Id}, type={update.Type}");
 
             if (update.Message == null)
@@ -228,14 +240,18 @@ class Program
             if (text.Trim().Equals("/app", StringComparison.OrdinalIgnoreCase))
             {
                 var version = typeof(Program).Assembly.GetName().Version;
-                var versionText = version != null ? $"{version.Major}.{version.Minor}" : "0.1";
+                var versionText = version != null ? $"{version.Major}.{version.Minor}" : "0.9";
+                var status = _isDownForOneMinute ? "red" : "green";
+                var lastOnline = Uri.EscapeDataString(_lastOnlineUtc.ToString("O"));
+                var lastUpdate = _lastUpdateReceivedUtc.HasValue
+                    ? Uri.EscapeDataString(_lastUpdateReceivedUtc.Value.ToString("O"))
+                    : "";
+                var url = $"https://roboter.github.io/TelegramTorrentDownloadBot/?version={versionText}&status={status}&lastOnline={lastOnline}&lastUpdate={lastUpdate}";
+
                 var keyboard = new Telegram.Bot.Types.ReplyMarkups.ReplyKeyboardMarkup(
                     Telegram.Bot.Types.ReplyMarkups.KeyboardButton.WithWebApp(
                         "Open Input Dialog",
-                        new Telegram.Bot.Types.WebAppInfo
-                        {
-                            Url = $"https://roboter.github.io/TelegramTorrentDownloadBot/?version={versionText}"
-                        }))
+                        new Telegram.Bot.Types.WebAppInfo { Url = url }))
                 {
                     ResizeKeyboard = true,
                     OneTimeKeyboard = true
@@ -619,6 +635,37 @@ class Program
             title = title.Split("::")[0].Trim();
 
         return title;
+    }
+
+    static async Task MonitorInternetAsync(ITelegramBotClient bot, CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+        while (await timer.WaitForNextTickAsync(cancellationToken))
+        {
+            try
+            {
+                using var probeCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                probeCts.CancelAfter(TimeSpan.FromSeconds(10));
+                await bot.GetMe(probeCts.Token);
+
+                _lastOnlineUtc = DateTimeOffset.UtcNow;
+                _downSinceUtc = null;
+                _isDownForOneMinute = false;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                _downSinceUtc ??= DateTimeOffset.UtcNow;
+                if (!_isDownForOneMinute && DateTimeOffset.UtcNow - _downSinceUtc.Value >= TimeSpan.FromMinutes(1))
+                {
+                    _isDownForOneMinute = true;
+                    Console.WriteLine($"[Monitor] Internet/Telegram unreachable for >= 1 minute: {ex.Message}");
+                }
+            }
+        }
     }
 
     static async Task SendMagnetToBiglyBtAsync(string magnetUrl, CancellationToken cancellationToken)

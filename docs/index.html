@@ -64,7 +64,14 @@
       </svg>
       <h1 style="margin:0;">TelegramTorrentDownloadBot</h1>
     </div>
-    <div class="badge" id="version">v0.1</div>
+    <div class="badge" id="version">v0.9</div>
+    <div id="connBox" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.06);margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="statusDot" style="width:12px;height:12px;border-radius:50%;display:inline-block;background:#22c55e;box-shadow:0 0 8px #22c55e;"></span>
+        <strong id="statusText" style="font-size:13px;">Online</strong>
+      </div>
+      <span id="lastUpdateText" style="font-size:12px;color:var(--tg-theme-hint-color,#9ca3af);">Last update: —</span>
+    </div>
     <p id="greeting">Paste a magnet link, .torrent URL, or page URL:</p>
     <input id="urlInput" type="text" placeholder="magnet:?xt=... or https://..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:var(--tg-theme-bg-color,#111827);color:var(--tg-theme-text-color,#f9fafb);font-size:14px;margin-bottom:10px;" />
     <button onclick="sendUrl()">Send to Bot</button>
@@ -81,6 +88,43 @@
     if (version) {
       document.getElementById("version").textContent = "v" + version;
     }
+
+    const statusParam = params.get("status");
+    const lastOnlineParam = params.get("lastOnline");
+    const lastUpdateParam = params.get("lastUpdate");
+
+    function formatRelative(iso) {
+      if (!iso) return "None yet";
+      const ms = Date.parse(iso);
+      if (Number.isNaN(ms)) return "Unknown";
+      const d = new Date(ms);
+      const sec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+      const rel = sec < 60 ? `${sec}s ago` : sec < 3600 ? `${Math.floor(sec / 60)}m ago` : `${Math.floor(sec / 3600)}h ago`;
+      return `${d.toLocaleTimeString()} (${rel})`;
+    }
+
+    function updateMonitorUI() {
+      const dot = document.getElementById("statusDot");
+      const statusText = document.getElementById("statusText");
+      const lastUpdateText = document.getElementById("lastUpdateText");
+
+      let isRed = statusParam === "red";
+      if (!isRed && lastOnlineParam) {
+        const onlineMs = Date.parse(lastOnlineParam);
+        if (!Number.isNaN(onlineMs) && Date.now() - onlineMs >= 60000) {
+          isRed = true;
+        }
+      }
+
+      const color = isRed ? "#ef4444" : "#22c55e";
+      dot.style.background = color;
+      dot.style.boxShadow = `0 0 8px ${color}`;
+      statusText.textContent = isRed ? "Down (>1 min)" : "Online";
+      lastUpdateText.textContent = "Last update: " + formatRelative(lastUpdateParam);
+    }
+
+    updateMonitorUI();
+    setInterval(updateMonitorUI, 5000);
 
     function sendUrl() {
       const status = document.getElementById("status");
