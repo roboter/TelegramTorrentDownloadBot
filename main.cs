@@ -241,9 +241,13 @@ class Program
 
             if (text.Trim().Equals("/url", StringComparison.OrdinalIgnoreCase))
             {
+                var baseUrl = $"http://{Environment.MachineName}.local:5000";
                 await bot.SendMessage(
                     chatId,
-                    $"<b>Media Station X</b>\n<code>http://{Environment.MachineName}.local:5000/</code>",
+                    $"<b>Media Station X</b>\n" +
+                    $"Start Parameter: <code>{baseUrl}/msx/start.json</code>\n" +
+                    $"Menu: <code>{baseUrl}/msx/menu.json</code>\n" +
+                    $"Web UI: <code>{baseUrl}/</code>",
                     parseMode: Telegram.Bot.Types.Enums.ParseMode.Html,
                     cancellationToken: cancellationToken);
                 return;
