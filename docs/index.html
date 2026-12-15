@@ -56,7 +56,14 @@
 </head>
 <body>
   <div class="card">
-    <h1>TelegramTorrentDownloadBot</h1>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="18" cy="18" r="17" fill="var(--tg-theme-button-color, #2563eb)" fill-opacity="0.16" stroke="var(--tg-theme-button-color, #2563eb)" stroke-width="2"/>
+        <path d="M18 9V21M18 21L13 16M18 21L23 16" stroke="var(--tg-theme-button-color, #2563eb)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M11 25H25" stroke="var(--tg-theme-button-color, #2563eb)" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <h1 style="margin:0;">TelegramTorrentDownloadBot</h1>
+    </div>
     <div class="badge" id="version">v0.1</div>
     <p id="greeting">Paste a magnet link, .torrent URL, or page URL:</p>
     <input id="urlInput" type="text" placeholder="magnet:?xt=... or https://..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:var(--tg-theme-bg-color,#111827);color:var(--tg-theme-text-color,#f9fafb);font-size:14px;margin-bottom:10px;" />
