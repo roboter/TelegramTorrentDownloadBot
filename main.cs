@@ -882,11 +882,12 @@ class Program
             return;
         }
 
-        var name = notifyArgs.Length > 0 && !string.IsNullOrWhiteSpace(notifyArgs[0])
-            ? notifyArgs[0]
-            : "Unknown torrent";
-
-        var lines = new List<string> { $"✅ Download complete: {name}" };
+        var lines = new List<string>
+        {
+            notifyArgs.Length > 0 && !string.IsNullOrWhiteSpace(notifyArgs[0])
+                ? $"✅ Download complete: {notifyArgs[0]}"
+                : "✅ Download complete"
+        };
 
         if (notifyArgs.Length > 1 && long.TryParse(notifyArgs[1], out var sizeBytes) && sizeBytes >= 0)
             lines.Add($"Size: {FormatBytes(sizeBytes)}");
