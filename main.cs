@@ -67,6 +67,7 @@ class Program
             {
                 new BotCommand { Command = "start", Description = "Start torrent client (BiglyBT)" },
                 new BotCommand { Command = "ip", Description = "Show device IP" },
+                new BotCommand { Command = "url", Description = "Show Media Station X URL" },
                 new BotCommand { Command = "version", Description = "Show bot version" },
                 new BotCommand { Command = "app", Description = "Open Mini App widget" }
             },
@@ -234,6 +235,16 @@ class Program
                 await bot.SendMessage(
                     chatId,
                     "✅ BiglyBT started",
+                    cancellationToken: cancellationToken);
+                return;
+            }
+
+            if (text.Trim().Equals("/url", StringComparison.OrdinalIgnoreCase))
+            {
+                await bot.SendMessage(
+                    chatId,
+                    $"<b>Media Station X</b>\n<code>http://{Environment.MachineName}.local:5000/</code>",
+                    parseMode: Telegram.Bot.Types.Enums.ParseMode.Html,
                     cancellationToken: cancellationToken);
                 return;
             }
