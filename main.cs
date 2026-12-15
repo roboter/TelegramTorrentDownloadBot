@@ -65,6 +65,7 @@ class Program
         await bot.SetMyCommands(
             new[]
             {
+                new BotCommand { Command = "start", Description = "Start torrent client (BiglyBT)" },
                 new BotCommand { Command = "version", Description = "Show bot version" },
                 new BotCommand { Command = "app", Description = "Open Mini App widget" }
             },
@@ -222,6 +223,16 @@ class Program
             if (string.IsNullOrWhiteSpace(text))
             {
                 Console.WriteLine("Ignored message: no supported text or document payload.");
+                return;
+            }
+
+            if (text.Trim().Equals("/start", StringComparison.OrdinalIgnoreCase))
+            {
+                StartBiglyBt();
+                await bot.SendMessage(
+                    chatId,
+                    "✅ BiglyBT started",
+                    cancellationToken: cancellationToken);
                 return;
             }
 
@@ -666,6 +677,20 @@ class Program
                 }
             }
         }
+    }
+
+    static void StartBiglyBt()
+    {
+        var psi = new System.Diagnostics.ProcessStartInfo("/usr/bin/biglybt")
+        {
+            UseShellExecute = false
+        };
+        psi.Environment["DISPLAY"] = Environment.GetEnvironmentVariable("DISPLAY") ?? ":0";
+        psi.Environment["XAUTHORITY"] = Environment.GetEnvironmentVariable("XAUTHORITY")
+            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".Xauthority");
+
+        System.Diagnostics.Process.Start(psi);
+        Console.WriteLine("Started BiglyBT.");
     }
 
     static async Task SendMagnetToBiglyBtAsync(string magnetUrl, CancellationToken cancellationToken)
