@@ -66,6 +66,7 @@ class Program
             new[]
             {
                 new BotCommand { Command = "start", Description = "Start torrent client (BiglyBT)" },
+                new BotCommand { Command = "ip", Description = "Show device IP" },
                 new BotCommand { Command = "version", Description = "Show bot version" },
                 new BotCommand { Command = "app", Description = "Open Mini App widget" }
             },
@@ -232,6 +233,18 @@ class Program
                 await bot.SendMessage(
                     chatId,
                     "✅ BiglyBT started",
+                    cancellationToken: cancellationToken);
+                return;
+            }
+
+            if (text.Trim().Equals("/ip", StringComparison.OrdinalIgnoreCase))
+            {
+                var ips = GetDeviceIps();
+                var ipText = ips.Count > 0 ? string.Join("\n", ips.Select(ip => $"<code>{ip}</code>")) : "No non-loopback IPv4 found";
+                await bot.SendMessage(
+                    chatId,
+                    $"<b>{Environment.MachineName}</b>\n{ipText}",
+                    parseMode: Telegram.Bot.Types.Enums.ParseMode.Html,
                     cancellationToken: cancellationToken);
                 return;
             }
@@ -677,6 +690,26 @@ class Program
                 }
             }
         }
+    }
+
+    static List<string> GetDeviceIps()
+    {
+        var result = new List<string>();
+        foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+        {
+            if (ni.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up ||
+                ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback)
+            {
+                continue;
+            }
+
+            foreach (var ua in ni.GetIPProperties().UnicastAddresses)
+            {
+                if (ua.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                    result.Add($"{ni.Name}: {ua.Address}");
+            }
+        }
+        return result;
     }
 
     static void StartBiglyBt()
